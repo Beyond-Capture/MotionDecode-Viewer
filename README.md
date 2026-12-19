@@ -192,3 +192,31 @@ the [MIT License](LICENSE). Note that the `g1_description/` submodule
 is a separate project with its own license/attribution terms, independent of
 this repository's license — check that repository before redistributing its
 files.
+
+---
+
+## How it works
+
+```mermaid
+flowchart TD
+    CSV[("input .csv<br/>per frame: root position + quaternion, 29 joint angles (rad)")] --> L["load_motion_csv()"]
+    J["get_g1_joint_definitions(): parent, translation, axis, csv_col, rpy<br/>(values from g1_29dof.urdf joint origins; no FBX dependency)"]
+    L --> X{"--output extension"}
+    X -->|".fbx"| F["convert_csv_to_fbx()<br/>build_g1_skeleton_nodes() + FBX Python SDK: keyframed rotations, fps, time span"]
+    X -->|".bvh"| B["convert_csv_to_bvh()<br/>compute_joint_euler_channels(); pure Python, Y-up / -Z-forward"]
+    J --> F
+    J --> B
+    U["g1_description submodule: urdf + STL meshes"] -.->|"--mesh (FBX only)"| F
+    F --> OUTF[(".fbx: pelvis + 29 joints, optional meshes + materials")]
+    B --> OUTB[(".bvh: skeleton + animation")]
+```
+
+`--unwrap` / `--no-unwrap` controls continuous Euler-angle unwrapping; `--fps` sets the frame rate (default 30).
+
+## Relationship with the ConfigLayer
+
+**None.** This is a single-file converter (`csv_to_animation.py`) built around public robot data; it does not use the ConfigLayer, ShotGrid or any Beyond Capture pipeline submodule, and reads no environment variables. All options are command-line arguments.
+
+## User documentation
+
+It is a command-line tool with no user interface, so there is no `README_User.md`; the Usage section above is the guide for artists running it.
